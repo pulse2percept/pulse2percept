@@ -89,12 +89,11 @@ def test_big_buck_bunny_not_top_level():
     npt.assert_equal(hasattr(p2p.stimuli, 'big_buck_bunny'), False)
 
 
-#: Properties of the two packaged NLM clips as decoded. Both are
-#: variable-frame-rate, so the reader pads them to a constant rate; frame
-#: counts are the padded ones, not the number of distinct frames.
+#: Properties of the two packaged NLM clips as decoded. Both must stay
+#: constant-frame-rate: FFmpeg versions pad variable-rate video differently.
 _NLM_CLIPS = [
-    (samples.ucsb_flyover, 53, 24.32),
-    (samples.ucsb_pedestrians, 45, 24.52),
+    (samples.ucsb_flyover, 43, 23.98),
+    (samples.ucsb_pedestrians, 36, 23.98),
 ]
 
 
@@ -107,6 +106,8 @@ def test_samples_nlm_clips(loader, n_frames, fps):
     npt.assert_equal(video.time.size, n_frames)
     npt.assert_almost_equal(video.metadata['fps'], fps)
     npt.assert_almost_equal(np.diff(video.time), 1000.0 / fps, decimal=3)
+    # No frame repeats the one before it (i.e., no padding):
+    npt.assert_equal(np.any(np.diff(video.data, axis=1), axis=0), True)
     npt.assert_equal(np.all(np.isfinite(video.data)), True)
     npt.assert_equal(video.data.min() >= 0, True)
     npt.assert_equal(video.data.max() <= 1, True)

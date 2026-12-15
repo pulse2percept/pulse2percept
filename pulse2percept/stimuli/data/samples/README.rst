@@ -75,8 +75,8 @@ UCSB campus, 900x600 RGB.
 -----------------------------------------------------------------
 
 A frame of the UCSB coastline (845x476 RGB), an aerial flyover of the campus
-and shoreline (640x346, 53 frames), and a shot of pedestrians on campus
-(640x346, 45 frames).
+and shoreline (640x346, 43 frames), and a shot of pedestrians on campus
+(640x346, 36 frames).
 
 :License: In the public domain in the United States as a work of the U.S.
           government, per NLM's own policy
@@ -104,10 +104,16 @@ and shoreline (640x346, 53 frames), and a shot of pedestrians on campus
 :Modifications: The still was extracted as a single frame and saved as JPEG.
                 The two clips were cut without re-encoding and their audio
                 tracks dropped. Nothing was cropped, resized, or
-                color-corrected. Both clips inherit the source's variable
-                frame rate, so a reader resamples them to a constant rate and
-                reports 53 and 45 frames rather than the 43 and 36 distinct
-                ones they hold.
+                color-corrected. The clips were then retimed, again without
+                re-encoding, from a variable frame rate to a constant
+                24000/1001 (23.976) fps. The original timestamps fit that
+                rate sampled on a 30000/1001 fps grid, with every fifth grid
+                point empty. Decoded frames are bit-identical; each moved by
+                at most 17 ms. FFmpeg 7.0.2 command::
+
+                    ffmpeg -i in.mp4 -map 0:v -c copy -bsf:v \
+                      "setts=pts=round(0.8*PTS/1001)*1001:dts=(N-2)*1001:duration=1001:time_base=1/24000" \
+                      -video_track_timescale 24000 out.mp4
 
 :py:func:`~pulse2percept.stimuli.samples.ucsb_surf`,
 :py:func:`~pulse2percept.stimuli.samples.ucsb_flyover`, and

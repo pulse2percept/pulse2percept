@@ -2307,6 +2307,11 @@ class VideoStimulus(Stimulus):
     The frame rate of the movie is used to infer the time points at which to
     stimulate.
 
+    .. note::
+       Use movies with a constant frame rate. FFmpeg pads a variable frame
+       rate with repeated frames: the frame count depends on the FFmpeg
+       version, and time points inferred from the average rate can be wrong.
+
     .. seealso ::
 
         *  :ref:`Core Concepts > Stimulation <topics-stimulation>`

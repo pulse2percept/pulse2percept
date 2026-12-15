@@ -46,6 +46,7 @@ dependencies = [
     "scipy>=1.13",
     "scikit-image>=0.24",
     "matplotlib>=3.9",
+    "imageio>=2.34.2",
     "imageio-ffmpeg>=0.4",
     "pandas>=2.2.2",
     "torch>=2.7.0",

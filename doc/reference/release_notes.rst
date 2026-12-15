@@ -136,6 +136,10 @@ Bug fixes
   interpolation (e.g., spatial-only predictions of timed input)
   (:pull:`950`, :pull:`972`).
 
+* ``samples.ucsb_flyover`` and ``samples.ucsb_pedestrians`` now have a constant
+  frame rate: 43 and 36 frames (was 53 and 45, with repeats), independent of
+  the FFmpeg version, and no longer stretched in time by about 20%.
+
 * ``Nanduri2012Spatial`` no longer returns NaN beneath an electrode with
   negative ``z``; current spread now depends on ``|z|`` as documented
   (:pull:`953`).
