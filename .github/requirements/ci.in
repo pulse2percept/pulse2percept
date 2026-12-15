@@ -1,0 +1,13 @@
+# Everything the Test Suite installs, on every OS and Python version.
+# `make lock` resolves this file to ci.txt.
+.[dev]
+# Enables models/tests/test_export.py in this job only:
+.[onnx] ; sys_platform == "linux" and python_version == "3.12"
+
+# Build tools (pyproject.toml's build-system.requires):
+setuptools
+wheel
+Cython
+
+# Without a lower bound, uv picks s3fs 0.4.2 (2020) to get a newer botocore:
+s3fs>=2026

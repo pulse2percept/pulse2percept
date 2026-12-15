@@ -1,0 +1,4 @@
+# Test Suite with the oldest supported PyTorch (Python 3.11, Linux and macOS).
+-r ci.in
+torch==2.7.0
+.[onnx] ; sys_platform == "linux"

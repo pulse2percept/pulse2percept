@@ -1,0 +1,5 @@
+# Build tools for neuropythy and pimms, which have no wheels. Separate from
+# ci.in because neuropythy requires an old setuptools.
+setuptools<76
+setuptools_scm
+wheel

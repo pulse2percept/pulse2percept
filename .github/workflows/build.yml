@@ -11,22 +11,36 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.os }} Py ${{ matrix.python-version }}${{ matrix.torch && format(' torch{0}', matrix.torch) || '' }}
-    runs-on: ${{ matrix.os }}
+    name: Build ${{ matrix.os }} Py ${{ matrix.python-version }}${{ matrix.torch && format(' torch-{0}', matrix.torch) || '' }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.14", "3.13", "3.12", "3.11"]
         os: [ubuntu-latest, windows-latest, macos-latest]
-        # Test the declared minimum torch (pyproject.toml) with NumPy 2; all
-        # other jobs use the latest release:
         include:
-          - os: ubuntu-latest
-            python-version: "3.11"
-            torch: "==2.7.0"
-          - os: macos-latest
-            python-version: "3.11"
-            torch: "==2.7.0"
+          # `os` and `python-version` only name the jobs (branch protection
+          # requires these names). The exact runner and Python are set here:
+          - {os: ubuntu-latest, runner: ubuntu-26.04}
+          - {os: windows-latest, runner: windows-2025}
+          - {os: macos-latest, runner: macos-26}
+          - {python-version: "3.14", python: "3.14.11"}
+          - {python-version: "3.13", python: "3.13.17"}
+          # Last releases with Windows and macOS builds in setup-python:
+          - {python-version: "3.12", python: "3.12.10"}
+          - {python-version: "3.11", python: "3.11.9"}
+          - {os: ubuntu-latest, python-version: "3.12", python: "3.12.16"}
+          - {os: ubuntu-latest, python-version: "3.11", python: "3.11.18"}
+          # Test the declared minimum torch (pyproject.toml) with NumPy 2; all
+          # other jobs use the latest locked release:
+          - {os: ubuntu-latest, python-version: "3.11", torch: min}
+          - {os: macos-latest, python-version: "3.11", torch: min}
+
+    env:
+      # Hashed versions of every package; regenerate with `make lock`:
+      LOCK: .github/requirements/ci${{ matrix.torch && '-torch-min' || '' }}.txt
+      # CPU-only torch; PyPI's Linux wheels pull in CUDA:
+      PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
 
     # Force bash on all OSes (avoids PowerShell var-expansion issues on Windows)
     defaults:
@@ -42,57 +56,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python ${{ matrix.python-version }}
+      - name: Set up Python ${{ matrix.python }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.python }}
+          pip-version: "26.3.1"
 
-      # ---- System deps ----
-      - name: Install dependencies (Linux)
-        if: runner.os == 'Linux'
+      # ---- Locked dependencies: build tools, CPU-only torch, dev extras ----
+      # neuropythy and pimms have no wheels; sdist-build.txt locks their
+      # isolated builds, which ignore "$LOCK":
+      - name: Install locked dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y zlib1g-dev libjpeg-turbo8-dev
-
-      # ---- Bootstrap build toolchain + NumPy headers ----
-      - name: Upgrade pip and bootstrap build tools
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install "setuptools>=64" wheel "Cython>=3.0.8" "numpy>=2,<3"
-          python -c "import numpy, sys; print('Build NumPy', numpy.__version__, 'on', sys.version)"
+          python -m pip install --require-hashes -r "$LOCK" \
+            --build-constraint .github/requirements/sdist-build.txt
 
       # ---- Lint ----
       - name: Lint with flake8
+        run: flake8 pulse2percept --ignore N802,N806,W504 --select W503,W605 --count --show-source --statistics
+
+      # ---- Install package (editable) ----
+      # `pip check` fails if the lock file no longer satisfies pyproject.toml:
+      - name: Install package (editable)
         run: |
-          python -m pip install flake8
-          flake8 pulse2percept --ignore N802,N806,W504 --select W503,W605 --count --show-source --statistics
-
-      # Satisfy the torch dependency with CPU-only wheels; PyPI's Linux wheels
-      # pull in CUDA. Windows/macOS PyPI wheels are CPU-only already.
-      - name: Install PyTorch (Linux, CPU-only)
-        if: runner.os == 'Linux'
-        run: python -m pip install "torch${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
-
-      # Pins `matrix.torch` before the editable install resolves torch:
-      - name: Install PyTorch (macOS)
-        if: runner.os == 'macOS'
-        run: python -m pip install "torch${{ matrix.torch }}"
-
-      # ---- Install package (editable) with dev extras ----
-      # Use --no-build-isolation so Cython uses the preinstalled NumPy headers.
-      # Ubuntu Py 3.12 and minimum torch add the `onnx` extra, so
-      # models/tests/test_export.py runs instead of skipping:
-      - name: Install package (editable + dev extras)
-        run: |
-          extras=dev
-          if [ "${{ matrix.os }}" = ubuntu-latest ] && { [ "${{ matrix.python-version }}" = 3.12 ] || [ -n "${{ matrix.torch }}" ]; }; then
-            extras=dev,onnx
-          fi
-          python -m pip install -e ".[$extras]" --no-build-isolation
-          if [ "$extras" = dev,onnx ]; then
-            python -c "import onnxscript, onnxruntime"
-          fi
+          python -m pip install -e . --no-deps --no-build-isolation
+          python -m pip check
           python -c "import numpy, pulse2percept as p2p; print('Runtime NumPy', numpy.__version__); print('p2p version:', getattr(p2p, '__version__', 'unknown'))"
+
+      # The lock files install the `onnx` extra in these jobs, so
+      # models/tests/test_export.py runs instead of skipping:
+      - name: Check the ONNX extra
+        if: matrix.os == 'ubuntu-latest' && (matrix.python-version == '3.12' || matrix.torch)
+        run: python -c "import onnxscript, onnxruntime"
 
       # ---- Log env ----
       - name: Log environment info

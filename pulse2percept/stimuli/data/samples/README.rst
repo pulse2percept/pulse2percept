@@ -102,14 +102,18 @@ and shoreline (640x346, 43 frames), and a shot of pedestrians on campus
           rule, so no claim is made about the status of these files
           elsewhere.
 :Modifications: The still was extracted as a single frame and saved as JPEG.
-                The two clips were cut without re-encoding and their audio
-                tracks dropped. Nothing was cropped, resized, or
-                color-corrected. The clips were then retimed, again without
-                re-encoding, from a variable frame rate to a constant
-                24000/1001 (23.976) fps. The original timestamps fit that
-                rate sampled on a 30000/1001 fps grid, with every fifth grid
-                point empty. Decoded frames are bit-identical; each moved by
-                at most 17 ms. FFmpeg 7.0.2 command::
+                How the two clips were first cut was not recorded. The tags in
+                the v0.11 files name a VLC window (``ucsb_nlm_ep_video_cut2
+                (1440p).mp4``), Microsoft Game DVR, and ezgif.com, which
+                suggests a resized screen recording; their x264 settings
+                (CRF 23) show lossy re-encoding. Do not assume that their
+                pixels or frame timing match the source video. For v0.12, the
+                clips were retimed, without re-encoding, from a variable
+                frame rate to a constant 24000/1001 (23.976) fps. The v0.11
+                timestamps fit that rate sampled on a 30000/1001 fps grid,
+                with every fifth grid point empty. Decoded frames are
+                bit-identical to those in v0.11; each moved by at most 17 ms.
+                FFmpeg 7.0.2 command::
 
                     ffmpeg -i in.mp4 -map 0:v -c copy -bsf:v \
                       "setts=pts=round(0.8*PTS/1001)*1001:dts=(N-2)*1001:duration=1001:time_base=1/24000" \
