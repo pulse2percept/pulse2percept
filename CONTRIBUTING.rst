@@ -301,6 +301,22 @@ GitHub Actions runs the test suite on the supported Python versions and
 operating systems. A pull request is normally merged only after the required
 checks pass.
 
+CI does not pin dependencies, so a new release can break unchanged code. The
+test suite therefore also runs weekly. If a check fails without a related code
+change, download the ``environment-*`` artifact of that run and of the last
+passing one, and compare them:
+
+.. code-block:: bash
+
+    diff passing/environment.txt failing/environment.txt
+
+Each file lists the commit, Python, OS, runner image, FFmpeg, and every
+installed package. To rebuild an environment, use the same OS and Python
+version, delete the ``pulse2percept`` line, and pass the file to
+``pip install -r`` (``+cpu`` versions of torch also need
+``--extra-index-url https://download.pytorch.org/whl/cpu``). System libraries
+are not listed, and GitHub deletes artifacts after 90 days by default.
+
 
 .. _dev-contributing-bench:
 

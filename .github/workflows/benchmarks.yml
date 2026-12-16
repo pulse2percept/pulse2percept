@@ -83,12 +83,12 @@ jobs:
           echo "HEAD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "BASE_SHA=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_ENV"
 
-      # The only step that resolves dependencies. The base is installed with
-      # --no-deps below, so both commits run on identical versions even if the
-      # pull request changes pyproject.toml.
+      # The only step that downloads dependencies, so both commits run on
+      # identical versions even if the pull request changes pyproject.toml.
       - name: Install this pull request
         run: |
           python -m pip install -e ".[benchmark]" --no-build-isolation
+          python -m pip check
           python .github/scripts/log_environment.py | tee "$RESULTS/environment.txt"
 
       # compare.py and the memory helpers decide whether this job passes, so
@@ -104,11 +104,24 @@ jobs:
       # `git clean -xfd` removes the previous commit's compiled extensions and
       # build/ tree. Without it setuptools can decide a stale object file is
       # still current and quietly benchmark the wrong code.
-      - name: Benchmark the base branch
+      #
+      # With --no-index, pip cannot change any version: the install fails if the
+      # base's requirements are not already met. `pip check` alone ignores
+      # extras.
+      - name: Install the base branch
         run: |
           git checkout --force --detach "$BASE_SHA"
           git clean -xfd
-          python -m pip install -e . --no-deps --no-build-isolation
+          if ! { python -m pip install --no-index -e ".[benchmark]" --no-build-isolation &&
+                 python -m pip check; }; then
+            msg="Not compared: the base commit cannot be installed with this pull request's dependency versions (see the log)."
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$msg"
+            exit 1
+          fi
+
+      - name: Benchmark the base branch
+        run: |
           pytest benchmarks/ --benchmark-only \
             --benchmark-json="$RESULTS/base.json"
           git checkout --force --detach "$HEAD_SHA"

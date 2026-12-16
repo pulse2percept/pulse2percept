@@ -49,9 +49,7 @@ dependencies = [
     "matplotlib>=3.9",
     "pillow>=9.3",
     "imageio>=2.33",
-    # 0.6 is the first release to bundle FFmpeg >= 5.1 (`-fps_mode`), and the
-    # first with an Apple silicon binary:
-    "imageio-ffmpeg>=0.6",
+    "imageio-ffmpeg>=0.6",  # first release with a binary for Apple silicon
     "pandas>=2.2.2",
     "torch>=2.7.0",
 ]

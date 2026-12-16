@@ -430,7 +430,7 @@ def ucsb_flyover(resize=None, electrodes=None, metadata=None, as_gray=False):
     """UCSB aerial flyover clip
 
     Load a 346x640x3 RGB aerial shot sweeping over the UCSB campus and
-    shoreline, 43 frames at 24.32 fps (1.77 s of video).
+    shoreline, 43 frames at 23.98 fps (1.79 s of video).
 
     The clip is cut from *Towards a Smart Bionic Eye*, produced by the
     National Library of Medicine / National Institutes of Health. It is a
@@ -440,16 +440,15 @@ def ucsb_flyover(resize=None, electrodes=None, metadata=None, as_gray=False):
     The clip has no intrinsic field of view; use a
     :py:class:`~pulse2percept.vision.Scene` to set its visual-field extent.
 
-    .. note::
-       The source has a variable frame rate. Frames are spaced evenly at the
-       mean rate, which shifts individual onsets by up to 31 ms.
-
     .. plot::
 
         from pulse2percept.stimuli import samples
         samples._plot_frames(samples.ucsb_flyover(resize=(173, 320)))
 
     .. versionadded:: 0.11.0
+
+    .. versionchanged:: 0.12.0
+        Constant frame rate and no repeated frames (was 53 frames over 2.18 s).
 
     Parameters
     ----------
@@ -503,7 +502,7 @@ def ucsb_pedestrians(resize=None, electrodes=None, metadata=None,
     """UCSB pedestrians clip
 
     Load a 346x640x3 RGB shot of pedestrians on the UCSB campus, 36 frames at
-    24.52 fps (1.47 s of video).
+    23.98 fps (1.50 s of video).
 
     The clip is cut from *Towards a Smart Bionic Eye*, produced by the
     National Library of Medicine / National Institutes of Health. It is a
@@ -513,16 +512,15 @@ def ucsb_pedestrians(resize=None, electrodes=None, metadata=None,
     The clip has no intrinsic field of view; use a
     :py:class:`~pulse2percept.vision.Scene` to set its visual-field extent.
 
-    .. note::
-       The source has a variable frame rate. Frames are spaced evenly at the
-       mean rate, which shifts individual onsets by up to 41 ms.
-
     .. plot::
 
         from pulse2percept.stimuli import samples
         samples._plot_frames(samples.ucsb_pedestrians(resize=(173, 320)))
 
     .. versionadded:: 0.11.0
+
+    .. versionchanged:: 0.12.0
+        Constant frame rate and no repeated frames (was 45 frames over 1.84 s).
 
     Parameters
     ----------

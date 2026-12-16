@@ -484,7 +484,7 @@ def test_video_reports_on_the_source_clock(fps):
 
 
 def test_pedestrian_scene_reports_on_the_video_clock():
-    # 24.52 Hz source through the 30 Hz PRIMA projector.
+    # 23.98 Hz source through the 30 Hz PRIMA projector.
     video = samples.ucsb_pedestrians(resize=(43, 80))
     scene = Scene(video, fov=40 * dva, scotoma=Scotoma.circle(5 * dva),
                   scotoma_fill=0)
