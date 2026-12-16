@@ -430,7 +430,7 @@ def ucsb_flyover(resize=None, electrodes=None, metadata=None, as_gray=False):
     """UCSB aerial flyover clip
 
     Load a 346x640x3 RGB aerial shot sweeping over the UCSB campus and
-    shoreline, 53 frames at 24.32 fps (2.18 s of video).
+    shoreline, 43 frames at 24.32 fps (1.77 s of video).
 
     The clip is cut from *Towards a Smart Bionic Eye*, produced by the
     National Library of Medicine / National Institutes of Health. It is a
@@ -441,8 +441,8 @@ def ucsb_flyover(resize=None, electrodes=None, metadata=None, as_gray=False):
     :py:class:`~pulse2percept.vision.Scene` to set its visual-field extent.
 
     .. note::
-       The variable-frame-rate source is resampled to a constant rate:
-       about 10 of the 53 frames repeat the frame before them.
+       The source has a variable frame rate. Frames are spaced evenly at the
+       mean rate, which shifts individual onsets by up to 31 ms.
 
     .. plot::
 
@@ -482,7 +482,7 @@ def ucsb_flyover(resize=None, electrodes=None, metadata=None, as_gray=False):
     --------
     >>> from pulse2percept.stimuli import samples
     >>> samples.ucsb_flyover(resize=(60, 80)).vid_shape
-    (60, 80, 3, 53)
+    (60, 80, 3, 43)
 
     """
     meta = dict(_UCSB_FLYOVER_CREDIT)
@@ -502,8 +502,8 @@ def ucsb_pedestrians(resize=None, electrodes=None, metadata=None,
                      as_gray=False):
     """UCSB pedestrians clip
 
-    Load a 346x640x3 RGB shot of pedestrians on the UCSB campus, 45 frames at
-    24.52 fps (1.84 s of video).
+    Load a 346x640x3 RGB shot of pedestrians on the UCSB campus, 36 frames at
+    24.52 fps (1.47 s of video).
 
     The clip is cut from *Towards a Smart Bionic Eye*, produced by the
     National Library of Medicine / National Institutes of Health. It is a
@@ -514,8 +514,8 @@ def ucsb_pedestrians(resize=None, electrodes=None, metadata=None,
     :py:class:`~pulse2percept.vision.Scene` to set its visual-field extent.
 
     .. note::
-       The variable-frame-rate source is resampled to a constant rate:
-       about 9 of the 45 frames repeat the frame before them.
+       The source has a variable frame rate. Frames are spaced evenly at the
+       mean rate, which shifts individual onsets by up to 41 ms.
 
     .. plot::
 
@@ -555,7 +555,7 @@ def ucsb_pedestrians(resize=None, electrodes=None, metadata=None,
     --------
     >>> from pulse2percept.stimuli import samples
     >>> samples.ucsb_pedestrians(resize=(60, 80)).vid_shape
-    (60, 80, 3, 45)
+    (60, 80, 3, 36)
 
     """
     meta = dict(_UCSB_PEDESTRIANS_CREDIT)

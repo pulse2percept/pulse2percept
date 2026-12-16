@@ -123,7 +123,7 @@ install the build requirements and PyTorch first and build without isolation:
 
 .. code-block:: bash
 
-    python -m pip install "setuptools>=64" wheel "Cython>=3.1.3" "numpy>=2" torch
+    python -m pip install "setuptools>=77" wheel "Cython>=3.1.3" "numpy>=2" torch
     python -m pip install -e ".[dev]" --no-build-isolation
 
 Before starting new work, update your local ``master`` branch:

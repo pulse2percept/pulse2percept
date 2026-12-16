@@ -2248,6 +2248,19 @@ class ImageStimulus(Stimulus):
 _FRAME_TOL = 1e-6
 
 
+def _open_video(source, format):
+    """Return an imageio reader that yields each stored frame exactly once"""
+    reader = video_reader(source, format=format)
+    if (reader.get_meta_data() or {}).get('plugin') != 'ffmpeg':
+        return reader
+    # By default, FFmpeg repeats frames to fill gaps in a variable-frame-rate
+    # video. The reported (mean) frame rate does not count these repeats, and
+    # their number depends on the FFmpeg version:
+    reader.close()
+    return video_reader(source, format=format,
+                        output_params=['-fps_mode', 'passthrough'])
+
+
 def _read_video(source, format, start_time, stop_time):
     """Decode the frames of a video file that start in [start, stop) ms"""
     start_time = as_value(start_time, ms, 'start_time')
@@ -2263,7 +2276,7 @@ def _read_video(source, format, start_time, stop_time):
             stop_time <= start_time):
         raise ValueError(f'"stop_time" ({stop_time} ms) must be greater than '
                          f'"start_time" ({start_time} ms).')
-    with video_reader(source, format=format) as reader:
+    with _open_video(source, format) as reader:
         meta = reader.get_meta_data()
         fps = meta.get('fps') if meta is not None else None
         if clipped:
@@ -2307,12 +2320,22 @@ class VideoStimulus(Stimulus):
     The frame rate of the movie is used to infer the time points at which to
     stimulate.
 
+    .. note::
+       Each stored frame is loaded once, and frames are spaced evenly at the
+       mean frame rate. For a variable-frame-rate video, this preserves the
+       overall duration, but individual frame onsets are approximate. Convert
+       the file to a constant frame rate first if exact onsets matter.
+
     .. seealso ::
 
         *  :ref:`Core Concepts > Stimulation <topics-stimulation>`
         *  :py:class:`~pulse2percept.stimuli.ImageStimulus`
 
     .. versionadded:: 0.7
+
+    .. versionchanged:: 0.12.0
+        Variable-frame-rate videos are no longer padded with repeated frames,
+        which had stretched their duration.
 
     Parameters
     ----------

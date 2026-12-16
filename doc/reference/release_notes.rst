@@ -128,6 +128,11 @@ API changes and improvements
 Bug fixes
 ---------
 
+* ``VideoStimulus`` no longer pads variable-frame-rate videos with repeated
+  frames, which stretched their duration (e.g., ``samples.ucsb_flyover`` is
+  now 43 frames over 1.77 s, not 53 over 2.18 s). Requires ``imageio-ffmpeg``
+  >= 0.6.
+
 * Temporal models applied directly to a ``Stimulus`` no longer fail when an
   electrode is silent; its row is kept and stays zero (:pull:`937`).
 

@@ -89,12 +89,11 @@ def test_big_buck_bunny_not_top_level():
     npt.assert_equal(hasattr(p2p.stimuli, 'big_buck_bunny'), False)
 
 
-#: Properties of the two packaged NLM clips as decoded. Both are
-#: variable-frame-rate, so the reader pads them to a constant rate; frame
-#: counts are the padded ones, not the number of distinct frames.
+#: Stored frames and mean frame rate of the two packaged NLM clips. Both have a
+#: variable frame rate.
 _NLM_CLIPS = [
-    (samples.ucsb_flyover, 53, 24.32),
-    (samples.ucsb_pedestrians, 45, 24.52),
+    (samples.ucsb_flyover, 43, 24.32),
+    (samples.ucsb_pedestrians, 36, 24.52),
 ]
 
 
@@ -107,6 +106,12 @@ def test_samples_nlm_clips(loader, n_frames, fps):
     npt.assert_equal(video.time.size, n_frames)
     npt.assert_almost_equal(video.metadata['fps'], fps)
     npt.assert_almost_equal(np.diff(video.time), 1000.0 / fps, decimal=3)
+    # No repeated frames, and the duration matches the file's:
+    npt.assert_equal(np.any(np.diff(video.data, axis=1), axis=0).all(), True)
+    npt.assert_allclose(n_frames / fps, video.metadata['duration'], atol=0.01)
+    clip = VideoStimulus(video.metadata['source'], stop_time=1000)
+    npt.assert_equal(clip.time.size, np.sum(video.time < 1000))
+    npt.assert_equal(clip.data, video.data[:, :clip.time.size])
     npt.assert_equal(np.all(np.isfinite(video.data)), True)
     npt.assert_equal(video.data.min() >= 0, True)
     npt.assert_equal(video.data.max() <= 1, True)

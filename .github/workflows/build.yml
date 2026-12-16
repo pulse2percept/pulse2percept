@@ -5,6 +5,11 @@ on:
     branches: ["**"]
   pull_request:
     branches: ["**"]
+  # Dependencies are not pinned, so a new release can break an unchanged
+  # commit. Run weekly to detect that:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -47,19 +52,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # ---- System deps ----
-      - name: Install dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y zlib1g-dev libjpeg-turbo8-dev
-
       # ---- Bootstrap build toolchain + NumPy headers ----
       - name: Upgrade pip and bootstrap build tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "setuptools>=64" wheel "Cython>=3.0.8" "numpy>=2,<3"
-          python -c "import numpy, sys; print('Build NumPy', numpy.__version__, 'on', sys.version)"
+          python -m pip install "setuptools>=77" wheel "Cython>=3.1.3" "numpy>=2,<3"
 
       # ---- Lint ----
       - name: Lint with flake8
@@ -79,7 +76,8 @@ jobs:
         run: python -m pip install "torch${{ matrix.torch }}"
 
       # ---- Install package (editable) with dev extras ----
-      # Use --no-build-isolation so Cython uses the preinstalled NumPy headers.
+      # --no-build-isolation puts the build tools in the environment logged
+      # below. The wheel jobs (wheels.yml, colab.yml) cover isolated builds.
       # Ubuntu Py 3.12 and minimum torch add the `onnx` extra, so
       # models/tests/test_export.py runs instead of skipping:
       - name: Install package (editable + dev extras)
@@ -92,31 +90,36 @@ jobs:
           if [ "$extras" = dev,onnx ]; then
             python -c "import onnxscript, onnxruntime"
           fi
-          python -c "import numpy, pulse2percept as p2p; print('Runtime NumPy', numpy.__version__); print('p2p version:', getattr(p2p, '__version__', 'unknown'))"
 
       # ---- Log env ----
-      - name: Log environment info
-        run: |
-          python --version
-          pip show numpy
-          pip show scipy || true
-          pip show pulse2percept
-          pip freeze | sed -n '1,120p'
+      # Also runs if the install failed. To find what changed between two runs,
+      # diff their environment.txt artifacts.
+      - name: Log environment
+        if: ${{ !cancelled() }}
+        run: python .github/scripts/log_environment.py | tee environment.txt
+
+      - name: Upload environment log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: environment-${{ matrix.os }}-py${{ matrix.python-version }}${{ matrix.torch && '-min-torch' || '' }}
+          path: environment.txt
 
       # ---- Tests ----
-      # Run from an empty directory so that `--pyargs` tests the installed
-      # package rather than the source tree next to it.
+      # Run all tests even after a failure, to show the full scope of a
+      # regression:
       - name: Run test suite
         run: |
           mkdir -p test_dir && cd test_dir
-          pytest --pyargs pulse2percept --cov=pulse2percept --cov-branch --cov-report=xml --doctest-modules -x
+          pytest --pyargs pulse2percept --cov=pulse2percept --cov-branch --cov-report=xml --doctest-modules
 
-      # Run expensive integration tests once per PR and append their coverage:
+      # Run expensive integration tests once per PR or scheduled run and append
+      # their coverage:
       - name: Run slow tests
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: github.event_name != 'push' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
           cd test_dir
-          pytest --pyargs pulse2percept --cov=pulse2percept --cov-append --cov-branch --cov-report=xml --runslow -m slow -x
+          pytest --pyargs pulse2percept --cov=pulse2percept --cov-append --cov-branch --cov-report=xml --runslow -m slow
 
       # ---- Coverage upload ----
       - name: Upload coverage report to codecov.io

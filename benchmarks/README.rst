@@ -91,9 +91,10 @@ the memory helpers in ``test_memory.py``.
 On a pull request
 =================
 
-``.github/workflows/benchmarks.yml`` builds and benchmarks the base commit, then
-the pull request, then compares. The table goes to the run's job summary, and
-both JSON files are uploaded as artifacts.
+``.github/workflows/benchmarks.yml`` builds and benchmarks the pull request, then
+the base commit with the same dependency versions, then compares. The table goes
+to the run's job summary; both JSON files and the environment are uploaded as
+artifacts.
 
 The package is built twice on purpose. GitHub runners vary in CPU, so numbers
 stored from an earlier run are not comparable; only both sides measured in one

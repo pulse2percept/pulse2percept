@@ -278,8 +278,8 @@ microsaccades around each fixation of a ``Gaze``:
     gaze = p2p.vision.Gaze(
         [
             (0, 0, 0),
-            (-29 * dva, -7 * dva, 605 * ms),
-            (22 * dva, -10 * dva, 1270 * ms),
+            (-29 * dva, -7 * dva, 485 * ms),
+            (22 * dva, -10 * dva, 1015 * ms),
         ],
         fixational_motion=p2p.vision.FixationalMotion(seed=42),
     )
