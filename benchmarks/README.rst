@@ -91,9 +91,10 @@ the memory helpers in ``test_memory.py``.
 On a pull request
 =================
 
-``.github/workflows/benchmarks.yml`` builds and benchmarks the base commit, then
-the pull request, then compares. The table goes to the run's job summary, and
-both JSON files are uploaded as artifacts.
+``.github/workflows/benchmarks.yml`` builds and benchmarks the pull request, then
+the base commit with the same dependency versions, then compares. The table goes
+to the run's job summary; both JSON files and the environment are uploaded as
+artifacts.
 
 The package is built twice on purpose. GitHub runners vary in CPU, so numbers
 stored from an earlier run are not comparable; only both sides measured in one
@@ -104,7 +105,9 @@ and acceptable (e.g., a more accurate model), say so in the pull request and
 merge over the failure. **Do not increase the thresholds to make the check
 pass.** Once merged, the new cost is the baseline for later comparisons.
 
-The job also fails if the two runs share **no** benchmarks.
+The job also fails if the two runs share **no** benchmarks, or if the pull
+request's dependency versions do not meet the base commit's requirements. In the
+second case nothing is compared; benchmark both commits locally instead.
 
 
 What is measured

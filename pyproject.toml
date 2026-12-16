@@ -1,6 +1,7 @@
 [build-system]
 requires = [
-  "setuptools>=64",
+  # First release to accept an SPDX `license` string (below):
+  "setuptools>=77",
   "wheel",
   # 3.1.3 is the first Cython release with Python 3.14 wheels; older ones
   # cannot target 3.14.
@@ -21,7 +22,8 @@ name = "pulse2percept"
 version = "0.12.0dev"
 description = "A Python-based simulation framework for bionic vision"
 readme = "README.rst"
-license = { file = "LICENSE" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [
     { name = "Michael Beyeler", email = "mbeyeler@ucsb.edu" },
     { name = "Jacob Granley", email = "jgranley@ucsb.edu" },
@@ -32,7 +34,6 @@ keywords = ["bionic vision", "simulation", "scientific computing"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent"
 ]
 requires-python = ">=3.11"
@@ -46,7 +47,9 @@ dependencies = [
     "scipy>=1.13",
     "scikit-image>=0.24",
     "matplotlib>=3.9",
-    "imageio-ffmpeg>=0.4",
+    "pillow>=9.3",
+    "imageio>=2.33",
+    "imageio-ffmpeg>=0.6",  # first release with a binary for Apple silicon
     "pandas>=2.2.2",
     "torch>=2.7.0",
 ]
@@ -57,7 +60,6 @@ dev = [
     "pytest>=5",
     "pytest-cov",
     "flake8",
-    "seaborn",
     "neuropythy"
 ]
 # Exact ONNX export (`export_onnx`); ONNX Runtime also checks the result:

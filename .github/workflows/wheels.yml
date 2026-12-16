@@ -7,11 +7,15 @@ on:
   pull_request:
     branches: [ master, torch ]
 
+permissions:
+  contents: read
+
 jobs:
   build_wheels:
     name: Wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ ubuntu-latest, windows-latest, macos-latest ]
 
@@ -24,23 +28,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y zlib1g-dev libjpeg-turbo8-dev
-
-      - name: Build wheels
+      - name: Build and test wheels
         uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6 # v4.3.0
         env:
           # macOS 11 is the minimum for Apple silicon.
           CIBW_ENVIRONMENT_MACOS: "MACOSX_DEPLOYMENT_TARGET=11.0"
-
-          # Linux
-          CIBW_BEFORE_BUILD_LINUX: "python -m pip install --upgrade pip setuptools wheel cython 'numpy>=2.0'"
-
-          # Windows
-          CIBW_BEFORE_BUILD_WINDOWS: "python -m pip install --upgrade pip setuptools wheel cython \"numpy>=2.0\""
 
           # Free-threaded cp314t builds are intentionally excluded.
           CIBW_BUILD: "cp311-* cp312-* cp313-* cp314-*"
@@ -49,6 +41,11 @@ jobs:
           # No Intel-Mac wheels: PyTorch, a runtime dependency, has none
           # since 2.3.
           CIBW_ARCHS_MACOS: "arm64"
+
+          # Install each wheel into a clean environment and check it there.
+          # CPU-only torch on Linux, because PyPI's wheels pull in CUDA:
+          CIBW_BEFORE_TEST_LINUX: "pip install torch --index-url https://download.pytorch.org/whl/cpu"
+          CIBW_TEST_COMMAND: "python {project}/.github/scripts/check_install.py --source-root {project}"
 
       - name: Upload wheels
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

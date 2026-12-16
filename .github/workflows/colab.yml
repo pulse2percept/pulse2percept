@@ -108,7 +108,9 @@ jobs:
           # times out and no step ever runs.
           #
           # Record which Colab build this was, so a failure months from now is
-          # still traceable to a specific runtime.
+          # still traceable to a specific runtime. `docker pull` accepts the
+          # digest.
+          docker image inspect --format '{{index .RepoDigests 0}}' "$COLAB_IMAGE"
           docker run --rm --entrypoint bash "$COLAB_IMAGE" \
             -lc 'echo "$COLAB_RELEASE_TAG"; python3 --version'
 
@@ -131,9 +133,8 @@ jobs:
 
   wheel-install:
     # Build a wheel the way pip would and install it clean-room. Nothing else
-    # covers that path: build.yml only ever does an editable install with
-    # --no-build-isolation and preinstalled headers, and wheels.yml builds
-    # wheels without importing them.
+    # covers that path: build.yml does an editable install, and wheels.yml
+    # tests its Linux wheels with CPU-only torch instead of PyPI's default.
     #
     # This used to also test importing under NumPy 1.x. That is gone with the
     # move to numpy>=2 -- there is one ABI now, and the resolver cannot pick
@@ -162,11 +163,6 @@ jobs:
         with:
           python-version: ${{ matrix.py }}
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y zlib1g-dev libjpeg-turbo8-dev
-
       - name: Build a wheel
         # Build isolation on, so this uses the build requirements declared in
         # pyproject.toml -- the thing under test.
@@ -184,8 +180,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/venv/bin/python" -m pip install dist/*.whl
-          "$RUNNER_TEMP/venv/bin/python" -c \
-            "import numpy, scipy; print('numpy', numpy.__version__, '/ scipy', scipy.__version__)"
+          "$RUNNER_TEMP/venv/bin/python" .github/scripts/log_environment.py
 
       - name: Import the installed package
         # Run from a directory that is not the checkout: from the repo root

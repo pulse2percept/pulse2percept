@@ -9,6 +9,7 @@ Run from a directory other than the repo root. Checks:
    fallback.
 3. Installed dependencies satisfy the distribution metadata.
 4. A model builds.
+5. A bundled video loads (package data and FFmpeg).
 
 Usage:
     python check_install.py [--source-root /path/to/repo]
@@ -153,6 +154,20 @@ def check_dependencies() -> list[str]:
     return failures
 
 
+def _predates_0_11() -> bool:
+    """True if the installed release is older than 0.11
+
+    This script also runs against PyPI releases. Checks skip by version,
+    because an ImportError on 0.11+ is a real failure.
+    """
+    from packaging.version import InvalidVersion, Version
+
+    try:
+        return Version(metadata.version(PKG)) < Version("0.11.0.dev0")
+    except (metadata.PackageNotFoundError, InvalidVersion):
+        return False
+
+
 def check_model_builds() -> list[str]:
     """Return failures from building small example models."""
     print("\nBuilding models:")
@@ -183,19 +198,10 @@ def _check_scoreboard() -> list[str]:
 def _check_prima_ho2018() -> list[str]:
     """ImageStimulus -> PRIMAPivotal optical encoder -> Ho2018Model.
 
-    Skipped below 0.11 (Ho2018Model added), since this script also runs
-    against PyPI releases. Skips by version, because an ImportError on 0.11+
-    is a real failure.
+    Skipped below 0.11 (Ho2018Model added).
     """
-    from packaging.version import InvalidVersion, Version
-
-    try:
-        installed = Version(metadata.version(PKG))
-    except (metadata.PackageNotFoundError, InvalidVersion):
-        installed = None
-    if installed is not None and installed < Version("0.11.0.dev0"):
-        print(f"  PRIMAPivotal + Ho2018Model: skipped, needs 0.11.0.dev0 or "
-              f"newer (installed {installed})")
+    if _predates_0_11():
+        print("  PRIMAPivotal + Ho2018Model: skipped, needs 0.11 or newer")
         return []
 
     try:
@@ -219,6 +225,22 @@ def _check_prima_ho2018() -> list[str]:
     except Exception as exc:  # noqa: BLE001
         return [f"PRIMAPivotal + Ho2018Model failed "
                 f"({exc.__class__.__name__}: {exc})"]
+    return []
+
+
+def check_sample_video() -> list[str]:
+    """Return failures from loading a bundled video."""
+    print("\nLoading a bundled video:")
+    if _predates_0_11():
+        print("  skipped, needs 0.11 or newer")
+        return []
+    try:
+        from pulse2percept.stimuli import samples
+
+        video = samples.ucsb_pedestrians(resize=(8, 8))
+        print(f"  ucsb_pedestrians -> {video.vid_shape}, ok")
+    except Exception as exc:  # noqa: BLE001
+        return [f"sample video failed ({exc.__class__.__name__}: {exc})"]
     return []
 
 
@@ -250,6 +272,7 @@ def main() -> int:
     failures += check_extensions(expected_extensions(source_root))
     failures += check_dependencies()
     failures += check_model_builds()
+    failures += check_sample_video()
 
     if failures:
         print("\nFAILED:")

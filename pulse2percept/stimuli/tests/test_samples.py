@@ -89,12 +89,10 @@ def test_big_buck_bunny_not_top_level():
     npt.assert_equal(hasattr(p2p.stimuli, 'big_buck_bunny'), False)
 
 
-#: Properties of the two packaged NLM clips as decoded. Both are
-#: variable-frame-rate, so the reader pads them to a constant rate; frame
-#: counts are the padded ones, not the number of distinct frames.
+#: Frame count and frame rate of the two packaged NLM clips
 _NLM_CLIPS = [
-    (samples.ucsb_flyover, 53, 24.32),
-    (samples.ucsb_pedestrians, 45, 24.52),
+    (samples.ucsb_flyover, 43, 23.98),
+    (samples.ucsb_pedestrians, 36, 23.98),
 ]
 
 
@@ -107,12 +105,27 @@ def test_samples_nlm_clips(loader, n_frames, fps):
     npt.assert_equal(video.time.size, n_frames)
     npt.assert_almost_equal(video.metadata['fps'], fps)
     npt.assert_almost_equal(np.diff(video.time), 1000.0 / fps, decimal=3)
+    # FFmpeg repeats frames if the file's frame rate is not constant:
+    npt.assert_equal(np.any(np.diff(video.data, axis=1), axis=0).all(), True)
+    npt.assert_allclose(n_frames / fps, video.metadata['duration'], atol=0.01)
     npt.assert_equal(np.all(np.isfinite(video.data)), True)
     npt.assert_equal(video.data.min() >= 0, True)
     npt.assert_equal(video.data.max() <= 1, True)
     npt.assert_equal(loader(as_gray=True, resize=(30, 40)).vid_shape,
                      (30, 40, n_frames))
     npt.assert_equal(loader(resize=(30, 40)).vid_shape, (30, 40, 3, n_frames))
+
+
+@pytest.mark.parametrize('loader', [samples.ucsb_flyover,
+                                    samples.ucsb_pedestrians])
+@pytest.mark.parametrize('start,stop', [(0, 1000), (490, 1030), (1030, None)])
+def test_samples_nlm_clips_clipped(loader, start, stop):
+    # A clipped read returns the frames that start in [start, stop) ms:
+    video = loader()
+    clip = VideoStimulus(video.metadata['source'], start_time=start,
+                         stop_time=stop)
+    keep = (video.time >= start) & (video.time < (stop or np.inf))
+    npt.assert_equal(clip.data, video.data[:, keep])
 
 
 @pytest.mark.parametrize('loader,title', [

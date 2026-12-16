@@ -128,6 +128,12 @@ API changes and improvements
 Bug fixes
 ---------
 
+* ``samples.ucsb_flyover`` and ``samples.ucsb_pedestrians`` now have a
+  constant frame rate. They used to load with repeated frames and last about
+  20% too long (e.g., 53 frames over 2.18 s, now 43 over 1.79 s).
+  ``VideoStimulus`` now documents that other variable-frame-rate videos must be
+  converted before loading (:pull:`982`).
+
 * Temporal models applied directly to a ``Stimulus`` no longer fail when an
   electrode is silent; its row is kept and stays zero (:pull:`937`).
 

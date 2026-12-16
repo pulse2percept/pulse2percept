@@ -75,8 +75,8 @@ UCSB campus, 900x600 RGB.
 -----------------------------------------------------------------
 
 A frame of the UCSB coastline (845x476 RGB), an aerial flyover of the campus
-and shoreline (640x346, 53 frames), and a shot of pedestrians on campus
-(640x346, 45 frames).
+and shoreline (640x346, 43 frames), and a shot of pedestrians on campus
+(640x346, 36 frames).
 
 :License: In the public domain in the United States as a work of the U.S.
           government, per NLM's own policy
@@ -104,10 +104,14 @@ and shoreline (640x346, 53 frames), and a shot of pedestrians on campus
 :Modifications: The still was extracted as a single frame and saved as JPEG.
                 The two clips were cut without re-encoding and their audio
                 tracks dropped. Nothing was cropped, resized, or
-                color-corrected. Both clips inherit the source's variable
-                frame rate, so a reader resamples them to a constant rate and
-                reports 53 and 45 frames rather than the 43 and 36 distinct
-                ones they hold.
+                color-corrected.
+
+                Before v0.12.0, both clips had a variable frame rate: every
+                fifth slot of a 29.97 fps grid was empty, the pattern left by
+                converting 23.976 fps video to 29.97 fps. Their frames were
+                retimed to a constant 23.976 (24000/1001) fps, again without
+                re-encoding. The video stream, frame order, and frame count
+                are unchanged; frame onsets moved by at most 17 ms.
 
 :py:func:`~pulse2percept.stimuli.samples.ucsb_surf`,
 :py:func:`~pulse2percept.stimuli.samples.ucsb_flyover`, and

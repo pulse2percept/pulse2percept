@@ -140,8 +140,8 @@ prima_model = p2p.models.retina.ScoreboardModel(
 
 gaze = p2p.vision.Gaze([
     (0, 0, 0),
-    (-29 * dva, -7 * dva, 605 * ms),
-    (22 * dva, -10 * dva, 1270 * ms)
+    (-29 * dva, -7 * dva, 490 * ms),
+    (22 * dva, -10 * dva, 1030 * ms)
 ])
 percept = prima_model.predict_percept(scene, gaze=gaze)
 scene.play(percept=percept)

@@ -67,31 +67,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies (Linux)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y zlib1g-dev libjpeg-turbo8-dev
-
       - name: Upgrade pip and bootstrap build tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "setuptools>=64" wheel "Cython>=3.0.8" "numpy>=2,<3"
+          python -m pip install "setuptools>=77" wheel "Cython>=3.1.3" "numpy>=2,<3"
           # CPU-only wheels; PyPI's Linux torch pulls in CUDA:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          # pytest-benchmark breaks on pytest 9.2. Pinned here because the base
-          # branch installs its own, unpinned requirements:
-          python -m pip install "pytest>=8.1,<9.2"
 
-      # actions/checkout leaves a detached HEAD at the merge commit, so record
-      # it now: it is what we return to after measuring the base.
-      #
-      # $RUNNER_TEMP is a plain shell variable that every step gets, unlike the
-      # `runner` expression context, which job-level `env` cannot reach.
-      # Results live there rather than in the working tree so that the
-      # `git clean` between the two builds cannot delete them. Exporting
-      # RESULTS through $GITHUB_ENV makes it available to the later steps (via
-      # ${{ env.RESULTS }}) but not to this one, which is why the mkdir spells 
-      # the path out.
+      # actions/checkout leaves a detached HEAD at the merge commit. Results are
+      # stored outside the working tree, where `git clean` cannot delete them.
       - name: Record the commits under comparison
         run: |
           mkdir -p "$RUNNER_TEMP/benchmarks"
@@ -99,30 +83,48 @@ jobs:
           echo "HEAD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "BASE_SHA=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_ENV"
 
-      # `git clean -xfd` before each install removes the previous commit's
-      # compiled extensions and build/ tree. Without it setuptools can decide
-      # a stale object file is still current and quietly benchmark the wrong
-      # code.
-      - name: Benchmark the base branch
+      # The only step that downloads dependencies, so both commits run on
+      # identical versions even if the pull request changes pyproject.toml.
+      - name: Install this pull request
         run: |
-          git checkout --force --detach "$BASE_SHA"
-          git clean -xfd
           python -m pip install -e ".[benchmark]" --no-build-isolation
-          pytest benchmarks/ --benchmark-only \
-            --benchmark-json="$RESULTS/base.json"
-
-      - name: Benchmark this pull request
-        run: |
-          git checkout --force --detach "$HEAD_SHA"
-          git clean -xfd
-          python -m pip install -e ".[benchmark]" --no-build-isolation
-          pytest benchmarks/ --benchmark-only \
-            --benchmark-json="$RESULTS/head.json"
+          python -m pip check
+          python .github/scripts/log_environment.py | tee "$RESULTS/environment.txt"
 
       # compare.py and the memory helpers decide whether this job passes, so
       # we first need to check them before we can trust them:
       - name: Test the comparison logic and memory helpers
         run: pytest benchmarks/test_compare.py benchmarks/test_memory.py -q
+
+      - name: Benchmark this pull request
+        run: |
+          pytest benchmarks/ --benchmark-only \
+            --benchmark-json="$RESULTS/head.json"
+
+      # `git clean -xfd` removes the previous commit's compiled extensions and
+      # build/ tree. Without it setuptools can decide a stale object file is
+      # still current and quietly benchmark the wrong code.
+      #
+      # With --no-index, pip cannot change any version: the install fails if the
+      # base's requirements are not already met. `pip check` alone ignores
+      # extras.
+      - name: Install the base branch
+        run: |
+          git checkout --force --detach "$BASE_SHA"
+          git clean -xfd
+          if ! { python -m pip install --no-index -e ".[benchmark]" --no-build-isolation &&
+                 python -m pip check; }; then
+            msg="Not compared: the base commit cannot be installed with this pull request's dependency versions (see the log)."
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$msg"
+            exit 1
+          fi
+
+      - name: Benchmark the base branch
+        run: |
+          pytest benchmarks/ --benchmark-only \
+            --benchmark-json="$RESULTS/base.json"
+          git checkout --force --detach "$HEAD_SHA"
 
       # The report goes to the job summary rather than a pull request comment:
       - name: Compare
