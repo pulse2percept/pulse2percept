@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import numpy.testing as npt
 import pytest
@@ -17,7 +18,7 @@ def _is_beyeler2019_not_available():
 
 @pytest.mark.skipif(
     _is_beyeler2019_not_available(),
-    reason='Download Beyeler2019 dataset to run this test'
+    reason='Download (or refresh) the Beyeler2019 dataset to run this test'
 )
 def test_fetch_beyeler2019():
     data = datasets.fetch_beyeler2019(shuffle=False)
@@ -89,3 +90,69 @@ def test_fetch_beyeler2019_missing_dependencies():
     with mock.patch.object(mod, 'has_pandas', False):
         with pytest.raises(ImportError):
             mod.fetch_beyeler2019()
+
+
+def _write_beyeler2019(file_path, fields):
+    """Write a synthetic 400-row file: 4 subjects, keys 'subject.field'"""
+    h5py = pytest.importorskip('h5py')
+    strings = {'subject', 'electrode', 'date', 'filename', 'stim_class'}
+    with h5py.File(file_path, 'w') as f:
+        for subject in ['S1', 'S2', 'S3', 'S4']:
+            for field in fields:
+                if field == 'image':
+                    data = np.zeros((100, 2, 3), dtype=bool)
+                elif field == 'subject':
+                    data = np.array([subject] * 100, dtype=h5py.string_dtype())
+                elif field in strings:
+                    data = np.array(['A1'] * 100, dtype=h5py.string_dtype())
+                else:
+                    data = np.ones(100)
+                f.create_dataset(f'{subject}.{field}', data=data)
+
+
+def _no_network(*args, **kwargs):
+    raise AssertionError('fetch_beyeler2019 tried to access the network')
+
+
+@pytest.mark.parametrize('download_if_missing', [False, True])
+def test_fetch_beyeler2019_legacy_cache(tmp_path, download_if_missing):
+    """An outdated cached file (OSF 6v2tb) raises an IOError (#976)"""
+    from pulse2percept.datasets import base, beyeler2019 as mod
+    pytest.importorskip('h5py')
+    file_path = tmp_path / 'beyeler2019.h5'
+    _write_beyeler2019(file_path, mod._LEGACY_FIELDS)
+    before = (file_path.read_bytes(), file_path.stat().st_mtime_ns)
+    with mock.patch.object(base, 'fetch_url', _no_network), \
+            mock.patch.object(base, 'has_network', _no_network), \
+            mock.patch.object(base, 'osf_is_reachable', _no_network):
+        with pytest.raises(IOError, match='outdated version'):
+            mod.fetch_beyeler2019(data_path=str(tmp_path),
+                                  download_if_missing=download_if_missing)
+    # The cached file is neither deleted, nor overwritten, nor re-downloaded:
+    assert (file_path.read_bytes(), file_path.stat().st_mtime_ns) == before
+
+
+def test_fetch_beyeler2019_current_cache(tmp_path):
+    """The current schema loads offline; other broken files are not 'legacy'"""
+    from pulse2percept.datasets import base, beyeler2019 as mod
+    pytest.importorskip('h5py')
+    fields = mod._LEGACY_FIELDS | {'xrange_x', 'xrange_y', 'yrange_x',
+                                   'yrange_y'}
+    with mock.patch.object(base, 'fetch_url', _no_network), \
+            mock.patch.object(base, 'has_network', _no_network), \
+            mock.patch.object(base, 'osf_is_reachable', _no_network):
+        # No cached file and no download allowed:
+        with pytest.raises(IOError, match='No local file'):
+            mod.fetch_beyeler2019(data_path=str(tmp_path),
+                                  download_if_missing=False)
+        _write_beyeler2019(tmp_path / 'beyeler2019.h5', fields)
+        data = mod.fetch_beyeler2019(data_path=str(tmp_path),
+                                     download_if_missing=False)
+        npt.assert_equal(data.shape, (400, 22))
+        npt.assert_equal(data[data.subject == 'S1'].xrange.unique().tolist(),
+                         [(-36.9, 36.9)])
+        # A file missing only some of the fields is not the legacy version:
+        _write_beyeler2019(tmp_path / 'beyeler2019.h5', fields - {'xrange_x'})
+        with pytest.raises(KeyError):
+            mod.fetch_beyeler2019(data_path=str(tmp_path),
+                                  download_if_missing=False)
