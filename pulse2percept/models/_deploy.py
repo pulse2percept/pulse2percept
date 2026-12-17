@@ -13,7 +13,7 @@ from torch import nn
 from .base import _ModelResponse, _blend_geometry, _blend_operator
 from .retina.granley2023 import _mvg_response
 from ..units import ms
-from ..utils.constants import MIN_AMP
+from ..utils.constants import MIN_AMP, MIN_CHARGE
 
 
 def _register_list(module, name, tensors):
@@ -242,11 +242,12 @@ def _check_delivered(waveform, time, safe_mode, max_current):
         if safe_mode:
             # `Stimulus.is_charge_balanced`, per batch element:
             if time is None:
-                charge = waveform.double()
+                net, tol = waveform.double(), MIN_AMP
             else:
-                charge = torch.trapezoid(waveform.double(), x=torch.as_tensor(
+                net = torch.trapezoid(waveform.double(), x=torch.as_tensor(
                     time, dtype=torch.float64, device=waveform.device))
-            if bool((charge.abs() > MIN_AMP).any()):
+                tol = MIN_CHARGE
+            if bool((net.abs() > tol).any()):
                 raise ValueError("Safety check: Stimulus must be "
                                  "charge-balanced.")
         if max_current is not None:

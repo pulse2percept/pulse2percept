@@ -1554,6 +1554,20 @@ def test_Stimulus_time_slice():
             call()
 
 
+@pytest.mark.parametrize('residual, balanced', [(5e-6, True), (2e-5, False)])
+def test_Stimulus_is_charge_balanced_tolerance(residual, balanced):
+    # Timeless stimuli are judged by their current (uA):
+    npt.assert_equal(Stimulus(residual).is_charge_balanced, balanced)
+    # Otherwise by net charge: a 2 ms wide triangle with a peak of `residual`
+    # uA carries `residual` nC:
+    time = [0, 1, 2]
+    stim = Stimulus([[0, residual, 0]], time=time)
+    npt.assert_equal(stim.is_charge_balanced, balanced)
+    # Opposite charges on different electrodes do not cancel:
+    stim = Stimulus([[0, residual, 0], [0, -residual, 0]], time=time)
+    npt.assert_equal(stim.is_charge_balanced, balanced)
+
+
 def test_Stimulus_is_charge_balanced_needs_a_current():
     """is_charge_balanced is None for gray-level (dimensionless) stimuli"""
     # None means not applicable, which differs from False:

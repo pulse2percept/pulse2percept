@@ -3,8 +3,8 @@ import numpy.testing as npt
 import pytest
 
 from pulse2percept.units import Hz, Quantity, mm, ms, s, um
-from pulse2percept.utils.constants import (DT, MIN_AMP, MS_PER_S, UM_PER_MM,
-                                           ZORDER)
+from pulse2percept.utils.constants import (DT, MIN_AMP, MIN_CHARGE, MS_PER_S,
+                                           UM_PER_MM, ZORDER)
 
 
 def test_zorder():
@@ -16,6 +16,10 @@ def test_zorder():
 
 def test_min_amp():
     npt.assert_equal(MIN_AMP < 1e-4, True)
+
+
+def test_min_charge():
+    npt.assert_equal(MIN_CHARGE, 1e-5)
 
 
 def test_dt():

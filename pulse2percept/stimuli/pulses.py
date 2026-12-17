@@ -73,9 +73,8 @@ class MonophasicPulse(Stimulus):
     -----
     *  The sign of ``amp`` will determine whether the pulse is cathodic
        (negative current) or anodic (positive current).
-    *  A regular monophasic pulse is not considered "charge-balanced". However,
-       if ``amp`` is small enough, the pulse can be considered
-       "charge-balanced" if its net current is smaller than 10 picoamps.
+    *  A monophasic pulse is not considered "charge-balanced", unless its net
+       charge is at most 1e-5 nC in magnitude (e.g., if ``amp`` is 0).
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.
@@ -220,8 +219,8 @@ class BiphasicPulse(Stimulus):
     Notes
     -----
     *  The order of the two phases is given by the ``cathodic_first`` flag.
-    *  A biphasic pulse created with this class will always be considered
-       "charge-balanced".
+    *  A pulse is considered "charge-balanced" if its net charge is at most
+       1e-5 nC in magnitude.
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.
@@ -400,8 +399,8 @@ class AsymmetricBiphasicPulse(Stimulus):
     *  The order of the two phases is given by the ``cathodic_first`` flag.
     *  The sign of ``amp`` will be automatically adjusted depending on the
        ``cathodic_first`` flag.
-    *  A pulse will be considered "charge-balanced" if its net current is
-       smaller than 10 picoamps.
+    *  A pulse is considered "charge-balanced" if its net charge is at most
+       1e-5 nC in magnitude.
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.

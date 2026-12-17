@@ -14,7 +14,6 @@ from numbers import Real
 import matplotlib.pyplot as plt
 import numpy as np
 from imageio import get_reader as video_reader
-from scipy.integrate import trapezoid
 from skimage import img_as_float32
 from skimage.color import rgba2rgb, rgb2gray
 from skimage.feature import canny
@@ -36,7 +35,7 @@ from ..utils import (PrettyPrint, center_image, frame_interval, HTMLAnimation,
                      is_strictly_increasing, scale_image, shift_image,
                      trim_image)
 from ..utils.array import _interp_rows, _slice_times
-from ..utils.constants import DT, MIN_AMP, MS_PER_S
+from ..utils.constants import DT, MIN_AMP, MIN_CHARGE, MS_PER_S
 from ..utils.images import _as_writable
 
 __all__ = [
@@ -1446,10 +1445,11 @@ class Stimulus(PrettyPrint):
     def is_charge_balanced(self):
         """Flag indicating whether the stimulus is charge-balanced
 
-        A stimulus with a time component is considered charge-balanced if its
-        net current is smaller than 10 pico Amps.
-        For the whole stimulus to be charge-balanced, every electrode must be
-        charge-balanced as well.
+        A stimulus with a time component is charge-balanced if the net charge
+        (current integrated over time) on every electrode is at most 1e-5 nC
+        in magnitude.
+        A stimulus without a time component is charge-balanced if the current
+        on every electrode is at most 1e-5 uA in magnitude.
 
         .. versionchanged:: 0.10.0
             Returns None for a stimulus that is not measured in units of
@@ -1460,7 +1460,12 @@ class Stimulus(PrettyPrint):
             return None
         if self.time is None:
             return np.allclose(self.data, 0, atol=MIN_AMP)
-        return np.allclose(trapezoid(self.data, x=self.time), 0, atol=MIN_AMP)
+        # Trapezoidal rule as a weighted sum over time points. The float64
+        # weights make einsum accumulate in double precision (float32 rounding
+        # can exceed MIN_CHARGE) without a float64 copy of `data`:
+        dt = np.diff(self.time, prepend=self.time[:1], append=self.time[-1:])
+        charge = np.einsum('ij,j->i', self.data, (dt[:-1] + dt[1:]) / 2)
+        return np.allclose(charge, 0, atol=MIN_CHARGE)
 
     @property
     def duration(self):
