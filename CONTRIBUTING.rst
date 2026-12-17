@@ -126,13 +126,13 @@ install the build requirements and PyTorch first and build without isolation:
     python -m pip install "setuptools>=77" wheel "Cython>=3.1.3" "numpy>=2" torch
     python -m pip install -e ".[dev]" --no-build-isolation
 
-Before starting new work, update your local ``master`` branch:
+Before starting new work, update your local ``main`` branch:
 
 .. code-block:: bash
 
     git fetch upstream
-    git switch master
-    git merge --ff-only upstream/master
+    git switch main
+    git merge --ff-only upstream/main
 
 Then create a branch:
 
@@ -155,7 +155,7 @@ your fork:
     git commit -m "Fix short description of the issue"
     git push -u origin fix-short-description
 
-Open a pull request against the ``master`` branch of
+Open a pull request against the ``main`` branch of
 ``pulse2percept/pulse2percept``.
 
 Use one or more of the following prefixes in the pull-request title:

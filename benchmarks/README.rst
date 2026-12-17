@@ -61,7 +61,7 @@ the memory recorded in ``extra_info``. ``compare.py`` reads two
 
 .. code-block:: bash
 
-    git checkout master
+    git checkout main
     pytest benchmarks/ --benchmark-only --benchmark-json=base.json
     git checkout my-branch
     pytest benchmarks/ --benchmark-only --benchmark-json=head.json
@@ -249,7 +249,7 @@ Scope
 =====
 
 **No historical tracking.** Each pull request is compared against its own base
-and nothing is stored, so the suite detects "this branch is slower than master"
+and nothing is stored, so the suite detects "this branch is slower than main"
 but not "the library got slower over six months". That requires a per-commit
 series, e.g. with `asv <https://asv.readthedocs.io/>`_. asv was not used because
 it builds an isolated environment per commit, which is heavy for a

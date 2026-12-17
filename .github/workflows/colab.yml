@@ -14,9 +14,9 @@ name: Colab
 
 on:
   push:
-    branches: [ master, torch ]
+    branches: [ main, torch ]
   pull_request:
-    branches: [ master, torch ]
+    branches: [ main, torch ]
   schedule:
     # Daily drift check: catches upstream releases breaking us even when
     # nothing here changed.
@@ -84,7 +84,7 @@ jobs:
           SOURCE: ${{ matrix.source }}
           # On a pull request these point at the PR head; everywhere else
           # (push, schedule) they fall back to this repo at the current sha,
-          # which on a scheduled run is master.
+          # which on a scheduled run is main.
           REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |

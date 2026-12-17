@@ -2,10 +2,10 @@ name: Wheels
 
 on:
   push:
-    branches: [ master, torch ]
+    branches: [ main, torch ]
     tags: [ v* ]
   pull_request:
-    branches: [ master, torch ]
+    branches: [ main, torch ]
 
 permissions:
   contents: read

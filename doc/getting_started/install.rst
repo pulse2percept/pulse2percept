@@ -43,7 +43,7 @@ To install the current development version directly from GitHub:
 
     pip install git+https://github.com/pulse2percept/pulse2percept
 
-This installs the latest code from the ``master`` branch. Unlike a PyPI wheel,
+This installs the latest code from the ``main`` branch. Unlike a PyPI wheel,
 a GitHub installation builds pulse2percept locally, so it requires Git and a
 working C compiler.
 

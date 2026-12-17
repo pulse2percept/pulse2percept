@@ -4,18 +4,18 @@
 Preparing a New Release
 =======================
 
-A release is prepared on a short-lived release branch, merged into ``master``,
+A release is prepared on a short-lived release branch, merged into ``main``,
 tagged, and then mirrored to ``stable``. The tag is the canonical release
 commit; wheels and the source distribution must be built from that commit.
 
 Prepare the release
 -------------------
 
-Create a release branch from an up-to-date ``master``:
+Create a release branch from an up-to-date ``main``:
 
 .. code-block:: bash
 
-    git checkout master
+    git checkout main
     git pull
     git checkout -b release-X.Y
 
@@ -26,22 +26,22 @@ On the release branch:
   than ``0.10.0.dev0``).
 * Run the test suite and build the documentation.
 
-Open a PR from the release branch into ``master`` and merge it once CI passes.
+Open a PR from the release branch into ``main`` and merge it once CI passes.
 
 Tag the release
 ---------------
 
-Update your local ``master`` and tag the merged release commit:
+Update your local ``main`` and tag the merged release commit:
 
 .. code-block:: bash
 
-    git checkout master
+    git checkout main
     git pull
     git tag -a vX.Y.Z -m "pulse2percept X.Y.Z"
     git push origin vX.Y.Z
 
 The ``v*`` tag triggers the GitHub Actions wheel build. These tag-built wheels,
-rather than wheels from an earlier PR or ``master`` build, are the release
+rather than wheels from an earlier PR or ``main`` build, are the release
 artifacts.
 
 Update ``stable`` to point at the same commit:
@@ -59,7 +59,7 @@ After this step,
     stable == vX.Y.Z == release commit
 
 This keeps the ReadTheDocs ``stable`` branch tied to a released version even if
-new commits are merged into ``master`` immediately afterward.
+new commits are merged into ``main`` immediately afterward.
 
 Build and test the artifacts
 ----------------------------
@@ -118,12 +118,12 @@ source distribution and wheels if desired.
 After the release
 -----------------
 
-Return to ``master`` and prepare the next development version:
+Return to ``main`` and prepare the next development version:
 
 * Set the version in ``pyproject.toml`` to the next ``.dev0`` version.
 * Add an empty section for the next release to
   ``doc/reference/release_notes.rst``.
-* Commit these changes to ``master``.
+* Commit these changes to ``main``.
 
 For example, after releasing ``0.10.0``, development continues as
 ``0.11.0.dev0``.

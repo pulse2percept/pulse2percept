@@ -2,7 +2,7 @@
    :target: https://doi.org/10.25080/shinma-7f4c6e7-00c
    :alt: DOI
 .. |license| image:: https://img.shields.io/badge/License-BSD%203--Clause-blue.svg
-   :target: https://github.com/pulse2percept/pulse2percept/blob/master/LICENSE
+   :target: https://github.com/pulse2percept/pulse2percept/blob/main/LICENSE
    :alt: BSD 3-clause
 .. |pypi| image:: https://img.shields.io/pypi/v/pulse2percept.svg
    :target: https://pypi.org/project/pulse2percept
@@ -39,7 +39,7 @@ these percepts. It provides spatiotemporal models of common
 .. _pulse2percept: https://github.com/pulse2percept/pulse2percept
 .. _retinal and cortical implants: https://en.wikipedia.org/wiki/Visual_prosthesis
 
-.. image:: https://raw.githubusercontent.com/pulse2percept/pulse2percept/master/doc/_static/p2p.gif
+.. image:: https://raw.githubusercontent.com/pulse2percept/pulse2percept/main/doc/_static/p2p.gif
    :align: center
    :alt: Natural visual scene with simulated PRIMA prosthetic vision during changing gaze
 
