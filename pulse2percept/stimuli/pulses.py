@@ -219,8 +219,8 @@ class BiphasicPulse(Stimulus):
     Notes
     -----
     *  The order of the two phases is given by the ``cathodic_first`` flag.
-    *  A biphasic pulse created with this class will always be considered
-       "charge-balanced".
+    *  A pulse is considered "charge-balanced" if its net charge is at most
+       1e-5 nC in magnitude.
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.
