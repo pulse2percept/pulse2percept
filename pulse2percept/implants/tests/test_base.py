@@ -22,9 +22,11 @@ from pulse2percept.implants import (PointSource, ElectrodeArray,
 from pulse2percept.implants.retina import PhotovoltaicPixel
 from pulse2percept.stimuli import (Stimulus, ImageStimulus, VideoStimulus,
                                    samples)
-from pulse2percept.stimuli import (AmplitudeEncoder, BiphasicPulse,
-                                   BiphasicPulseTrain, FrequencyEncoder,
-                                   MonophasicPulse, TraceEncoder)
+from pulse2percept.stimuli import (AmplitudeEncoder,
+                                   AsymmetricBiphasicPulseTrain,
+                                   BiphasicPulse, BiphasicPulseTrain,
+                                   FrequencyEncoder, MonophasicPulse,
+                                   TraceEncoder)
 from pulse2percept.implants import DiskElectrode
 from pulse2percept.implants.retina import ArgusII
 from pulse2percept.models.retina import ScoreboardModel, ScoreboardSpatial
@@ -742,6 +744,19 @@ def test_Implant_preprocess_crosses_the_boundary():
     npt.assert_equal('exceeds max_current' in str(excinfo.value), True)
     implant.max_current = 2 * mA
     npt.assert_equal(implant.prepare_stim(encoded).unit, uA)
+
+
+def test_Implant_safe_mode_long_train():
+    """safe_mode resolves the net charge of a 20 s pulse train"""
+    implant = ArgusII(safe_mode=True)
+    balanced = BiphasicPulseTrain(50, 50, 0.46, stim_dur=20000)
+    stim = implant.prepare_stim({'A1': balanced, 'B2': balanced})
+    npt.assert_equal(stim.is_charge_balanced, True)
+    # A single unbalanced electrode is enough to reject the stimulus:
+    unbalanced = AsymmetricBiphasicPulseTrain(50, 50, 49, 0.46, 0.46,
+                                              stim_dur=20000)
+    with pytest.raises(ValueError, match='charge-balanced'):
+        implant.prepare_stim({'A1': balanced, 'B2': unbalanced})
 
 
 def test_Implant_historical_stimuli_unchanged():

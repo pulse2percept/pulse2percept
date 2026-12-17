@@ -86,16 +86,38 @@ def test_PulseTrain_time_axis():
         npt.assert_equal(np.all(np.diff(pt.time) > 0.95 * DT), True)
 
 
-def test_PulseTrain_charge_balance_over_time():
+@pytest.mark.parametrize('cathodic_first', (True, False))
+def test_PulseTrain_charge_balance_over_time(cathodic_first):
     # Charge balance holds over a long train. Time is float64 because float32
     # cannot resolve a DT-wide pulse edge beyond t = 8.4 s:
     for n_pulses in (6, 60, 600, 6000):
         pt = BiphasicPulseTrain(1000, 50, 0.46, n_pulses=n_pulses,
-                                stim_dur=n_pulses)
+                                stim_dur=n_pulses,
+                                cathodic_first=cathodic_first)
         npt.assert_equal(pt.is_charge_balanced, True)
     # Every pulse edge is exactly DT wide at the end of a 20 s train:
-    pt = BiphasicPulseTrain(50, 50, 0.46, stim_dur=20000)
+    pt = BiphasicPulseTrain(50, 50, 0.46, stim_dur=20000,
+                            cathodic_first=cathodic_first)
     npt.assert_almost_equal(np.diff(pt.time).min(), DT)
+    npt.assert_equal(pt.is_charge_balanced, True)
+    # Same waveform without the pulse-train parameters:
+    npt.assert_equal(Stimulus(pt.data, time=pt.time).is_charge_balanced, True)
+    # A 1 uA mismatch between phases leaves about 0.46 nC per pulse:
+    pt = AsymmetricBiphasicPulseTrain(50, 50, 49, 0.46, 0.46, stim_dur=20000,
+                                      cathodic_first=cathodic_first)
+    npt.assert_equal(pt.is_charge_balanced, False)
+    npt.assert_equal(Stimulus(pt.data, time=pt.time).is_charge_balanced, False)
+
+
+@pytest.mark.parametrize('sign', (-1, 1))
+@pytest.mark.parametrize('residual, balanced', [(5e-6, True), (2e-5, False)])
+def test_PulseTrain_residual_charge(residual, balanced, sign):
+    # Append a 2 ms wide triangle to a balanced 20 s train. Its area in nC
+    # equals its peak in uA:
+    pt = BiphasicPulseTrain(50, 50, 0.46, stim_dur=20000)
+    data = np.append(pt.data, [[sign * residual, 0]], axis=1)
+    time = np.append(pt.time, pt.time[-1] + [1, 2])
+    npt.assert_equal(Stimulus(data, time=time).is_charge_balanced, balanced)
 
 
 @pytest.mark.parametrize('amp', (-3, 4))
@@ -129,8 +151,7 @@ def test_BiphasicPulseTrain(amp, interphase_dur, delay_dur, cathodic_first):
     npt.assert_almost_equal(pt.time[0], 0)
     npt.assert_almost_equal(pt.time[-1], stim_dur, decimal=2)
     npt.assert_equal(pt.cathodic_first, cathodic_first)
-    npt.assert_equal(pt.is_charge_balanced,
-                     np.isclose(trapezoid(pt.data, pt.time)[0], 0, atol=1e-5))
+    npt.assert_equal(pt.is_charge_balanced, True)
 
     # Zero frequency:
     pt = BiphasicPulseTrain(0, amp, phase_dur)
@@ -186,8 +207,8 @@ def test_AsymmetricBiphasicPulseTrain(amp1, amp2, interphase_dur, delay_dur,
     npt.assert_almost_equal(pt.time[0], 0)
     npt.assert_almost_equal(pt.time[-1], stim_dur, decimal=2)
     npt.assert_equal(pt.cathodic_first, cathodic_first)
-    npt.assert_equal(pt.is_charge_balanced,
-                     np.isclose(trapezoid(pt.data, pt.time)[0], 0, atol=1e-5))
+    # The two phases never carry the same charge (|amp1| * 2 != |amp2| * 4):
+    npt.assert_equal(pt.is_charge_balanced, False)
 
     # Zero frequency:
     pt = AsymmetricBiphasicPulseTrain(0, amp1, amp2, phase_dur1, phase_dur2)
@@ -247,8 +268,7 @@ def test_BiphasicTripletTrain(amp, interphase_dur, interpulse_dur, delay_dur, ca
     npt.assert_almost_equal(pt.time[0], 0)
     npt.assert_almost_equal(pt.time[-1], stim_dur, decimal=2)
     npt.assert_equal(pt.cathodic_first, cathodic_first)
-    npt.assert_equal(pt.is_charge_balanced,
-                     np.isclose(trapezoid(pt.data, pt.time)[0], 0, atol=1e-5))
+    npt.assert_equal(pt.is_charge_balanced, True)
 
     # Zero frequency:
     pt = BiphasicPulseTrain(0, amp, phase_dur)

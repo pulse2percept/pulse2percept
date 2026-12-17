@@ -3,7 +3,6 @@ from contextlib import contextmanager
 import numpy as np
 import numpy.testing as npt
 import pytest
-from scipy.integrate import trapezoid
 
 from pulse2percept.stimuli import (AsymmetricBiphasicPulse, BiphasicPulse,
                                    MonophasicPulse, Stimulus)
@@ -192,8 +191,9 @@ def test_AsymmetricBiphasicPulse(amp1, amp2, interphase_dur, delay_dur,
     npt.assert_almost_equal(pulse.time[0], 0)
     npt.assert_almost_equal(pulse.time[-1], min_dur, decimal=3)
     npt.assert_equal(pulse.cathodic_first, cathodic_first)
-    npt.assert_equal(pulse.is_charge_balanced,
-                     np.isclose(trapezoid(pulse.data, pulse.time)[0], 0))
+    # The two phases never carry the same charge
+    # (|amp1| * 2.1 != |amp2| * 4.87):
+    npt.assert_equal(pulse.is_charge_balanced, False)
 
     # Custom stim dur:
     pulse = AsymmetricBiphasicPulse(amp1, amp2, phase_dur1, phase_dur2,
@@ -227,8 +227,7 @@ def test_AsymmetricBiphasicPulse(amp1, amp2, interphase_dur, delay_dur,
     npt.assert_almost_equal(pulse.data, 0)
     npt.assert_almost_equal(pulse.time[0], 0)
     npt.assert_almost_equal(pulse.time[-1], min_dur, decimal=3)
-    npt.assert_equal(pulse.is_charge_balanced,
-                     np.isclose(trapezoid(pulse.data, pulse.time)[0], 0))
+    npt.assert_equal(pulse.is_charge_balanced, True)
 
     # If both phases have the same values, it is a symmetric biphasic pulse:
     abp = AsymmetricBiphasicPulse(amp1, amp1, phase_dur1, phase_dur1,

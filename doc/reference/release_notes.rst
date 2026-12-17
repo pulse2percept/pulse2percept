@@ -134,6 +134,10 @@ Bug fixes
   ``VideoStimulus`` now documents that other variable-frame-rate videos must be
   converted before loading (:pull:`982`).
 
+* ``Stimulus.is_charge_balanced`` (and ``safe_mode``) no longer rejects long
+  balanced pulse trains with recent SciPy versions; net charge is now
+  integrated in double precision (:issue:`983`).
+
 * Temporal models applied directly to a ``Stimulus`` no longer fail when an
   electrode is silent; its row is kept and stays zero (:pull:`937`).
 
