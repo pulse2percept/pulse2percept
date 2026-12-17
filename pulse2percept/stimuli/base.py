@@ -14,7 +14,6 @@ from numbers import Real
 import matplotlib.pyplot as plt
 import numpy as np
 from imageio import get_reader as video_reader
-from scipy.integrate import trapezoid
 from skimage import img_as_float32
 from skimage.color import rgba2rgb, rgb2gray
 from skimage.feature import canny
@@ -1461,9 +1460,11 @@ class Stimulus(PrettyPrint):
             return None
         if self.time is None:
             return np.allclose(self.data, 0, atol=MIN_AMP)
-        # Newer SciPy versions accumulate in the dtype of `data` (float32),
-        # where rounding errors can exceed MIN_CHARGE:
-        charge = trapezoid(self.data.astype(np.float64), x=self.time, axis=-1)
+        # Trapezoidal rule as a weighted sum over time points. The float64
+        # weights make einsum accumulate in double precision (float32 rounding
+        # can exceed MIN_CHARGE) without a float64 copy of `data`:
+        dt = np.diff(self.time, prepend=self.time[:1], append=self.time[-1:])
+        charge = np.einsum('ij,j->i', self.data, (dt[:-1] + dt[1:]) / 2)
         return np.allclose(charge, 0, atol=MIN_CHARGE)
 
     @property

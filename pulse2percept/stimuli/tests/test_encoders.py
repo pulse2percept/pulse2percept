@@ -262,9 +262,8 @@ def test_AmplitudeEncoder():
     ana = AmplitudeEncoder(freq=1000, cathodic_first=False).encode(stim)
     npt.assert_almost_equal(np.abs(ana.data), np.abs(enc.data))
     npt.assert_almost_equal(ana.data[:, 1], -enc.data[:, 1])
-    # Pulses are charge-balanced. Integrate in float64: a float32 time axis
-    # resolves DT-wide pulse edges too poorly for `is_charge_balanced` to hold
-    # over more than a few pulses (also true of `BiphasicPulseTrain`):
+    # Pulses are charge-balanced. Integrate in float64: the precision of
+    # `trapezoid` on float32 data depends on the SciPy version:
     net = trapezoid(enc.data.astype(np.float64),
                     x=enc.time.astype(np.float64))
     npt.assert_almost_equal(net, 0, decimal=4)
@@ -831,9 +830,8 @@ def test_FrequencyEncoder():
     npt.assert_equal(enc.shape[1] > 4 * am.shape[1], True)
     npt.assert_equal(enc.time[-1], am.time[-1])
     npt.assert_equal(np.all(np.diff(enc.time) > 0.95 * DT), True)
-    # Pulses stay charge-balanced. The tolerance reflects how well a float32
-    # time axis resolves DT-wide pulse edges; a truncated pulse would show up
-    # as several uA*ms, four orders of magnitude above that floor:
+    # Pulses stay charge-balanced. A truncated pulse would leave several
+    # uA*ms, far above the tolerance:
     net = trapezoid(enc.data.astype(np.float64),
                     x=enc.time.astype(np.float64))
     npt.assert_almost_equal(net, 0, decimal=3)

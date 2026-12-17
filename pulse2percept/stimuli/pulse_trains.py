@@ -102,7 +102,7 @@ class PulseTrain(Stimulus):
     -----
     *  Only whole pulses are delivered: the number of pulses is rounded down
        (e.g., a 30 Hz train in a 33.37 ms window has one pulse). A partial
-       pulse would leave a net current.
+       pulse would leave a net charge.
     *  A frequency below ``1000 / stim_dur`` Hz still delivers one pulse. Pass
        ``freq=0`` for a silent train.
     *  Arguments may be given as plain numbers in the units documented above,
@@ -149,7 +149,7 @@ class PulseTrain(Stimulus):
         elif freq <= 0:
             n_pulses = 0
         else:
-            # Only whole pulses; a truncated pulse would leave a net current:
+            # Only whole pulses; a truncated pulse would leave a net charge:
             n_pulses = int(np.floor((stim_dur - pulse_dur) /
                                     (MS_PER_S / freq) + 1e-9)) + 1
         # A silent train (0 Hz, or no pulse fits) is a single row of zeros:
@@ -315,8 +315,8 @@ class BiphasicPulseTrain(Stimulus):
     *  The order and sign of the two phases (cathodic/anodic) of each pulse
        in the train is automatically adjusted depending on the
        ``cathodic_first`` flag.
-    *  A pulse train will be considered "charge-balanced" if its net current is
-       smaller than 10 picoamps.
+    *  A pulse train is considered "charge-balanced" if its net charge is at
+       most 1e-5 nC in magnitude.
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.
@@ -725,8 +725,8 @@ class BiphasicTripletTrain(Stimulus):
     *  The order and sign of the two phases (cathodic/anodic) of each pulse
        in the train is automatically adjusted depending on the
        ``cathodic_first`` flag.
-    *  A pulse train will be considered "charge-balanced" if its net current is
-       smaller than 10 picoamps.
+    *  A pulse train is considered "charge-balanced" if its net charge is at
+       most 1e-5 nC in magnitude.
     *  Arguments may be given as plain numbers in the units documented above,
        or as unitful quantities (e.g. ``0.05 * mA``, ``450 * us``), which are
        converted to those units. See :py:mod:`pulse2percept.units`.
