@@ -17,6 +17,14 @@ try:
 except ImportError:
     has_h5py = False
 
+# Fields of the dataset version (https://osf.io/6v2tb) that pulse2percept
+# < 0.7 cached under the same file name. It lacks the screen size fields
+# ('xrange_x', etc.) of the current version:
+_LEGACY_FIELDS = {'amp', 'area', 'compactness', 'date', 'eccentricity',
+                  'electrode', 'filename', 'freq', 'image', 'img_shape_x',
+                  'img_shape_y', 'orientation', 'pdur', 'stim_class',
+                  'subject', 'x_center', 'y_center'}
+
 
 subject_params = {
     'S1': {
@@ -164,6 +172,16 @@ def fetch_beyeler2019(subjects=None, electrodes=None, data_path=None,
 
     # Open the HDF5 file:
     f = h5py.File(file_path, 'r')
+
+    # Refuse an outdated cached file rather than fail later with a KeyError:
+    if {k.split('.', 1)[-1] for k in f.keys()} == _LEGACY_FIELDS:
+        f.close()
+        raise IOError(f"{file_path} is an outdated version of the "
+                      "Beyeler2019 dataset (downloaded by pulse2percept "
+                      "< 0.7) that lacks the 'xrange' and 'yrange' fields. "
+                      "Delete this file or pass another `data_path`, then "
+                      "call fetch_beyeler2019() with download_if_missing=True "
+                      "to get the current version.")
 
     # Create a DataFrame for every subject, then concatenate:
     dfs = []
